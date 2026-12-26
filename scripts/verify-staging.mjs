@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { stagingConfig, stagingPath } from './staging-config.mjs';
+
+const root = new URL('../dist/lamthem/', import.meta.url);
+const read = path => readFile(new URL(path, root), 'utf8');
+const config = stagingConfig(process.env);
+const release = JSON.parse(await read('release.json'));
+const manifest = JSON.parse(await read('manifest.webmanifest'));
+const browserConfig = await read('src/auth-config.js');
+const html = await read('index.html');
+const state = await read('push-state.js');
+const auth = await read('src/services/account-auth.js');
+const worker = await read('src/services/web-push.js');
+const admin = await read('src/admin/main.js');
+
+assert.equal(release.repository, 'ngpcao-spec/lamthem');
+assert.equal(release.mode, 'staging');
+assert.equal(release.data, 'isolated');
+assert.equal(release.backend, config.url);
+if (process.env.GITHUB_SHA) assert.equal(release.revision, process.env.GITHUB_SHA);
+assert.deepEqual(JSON.parse(browserConfig.match(/Object\.freeze\((.*)\);/)[1]), config);
+assert.ok(html.includes("connect-src " + config.url + ' ' + config.url.replace('https:', 'wss:') + ';'));
+assert.match(html, /Chỉ dùng dữ liệu thử/);
+assert.doesNotMatch(html, /__preview|preview\.mjs|\/Home-ai\//);
+assert.equal(manifest.id, stagingPath);
+assert.equal(manifest.start_url, './');
+assert.equal(manifest.scope, './');
+assert.match(state, /lamthem\.staging\.push\.v1/);
+assert.match(auth, /lamthem\.staging\.auth\.v1/);
+assert.match(admin, /lamthem\.staging\.admin\.auth\.v1/);
+assert.doesNotMatch(auth, /['"]lamthem\.auth\.v1['"]/);
+assert.match(worker, /worker\.register\(new URL\('push-sw\.js', scope\)/);
+assert.match(await read('src/account-app.js'), /renderStagingLogin\(main/);
+assert.match(await read('src/staging-login.js'), /signInWithPassword\(/);
+const files = await readdir(root, { recursive: true });
+assert.ok(!files.some(file => /(?:^|[/\\])(?:\.env|supabase|runtime-config\.js|provider-sw\.js)(?:$|[/\\])/.test(file)));
+console.log('PRESERVE_HOME_AI vérifié pour l’artefact de recette.');

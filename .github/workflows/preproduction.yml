@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PRESERVE_HOME_AI: "true"
+      LAMTHEM_STAGING_REF: ${{ vars.LAMTHEM_STAGING_REF }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +30,14 @@ jobs:
       - run: npm test
       - run: npm run build:preview
       - run: npm run verify:preview
+      - name: Préparer la recette Supabase isolée
+        if: github.repository == 'ngpcao-spec/lamthem' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.LAMTHEM_STAGING_REF != ''
+        env:
+          LAMTHEM_STAGING_PUBLISHABLE_KEY: ${{ vars.LAMTHEM_STAGING_PUBLISHABLE_KEY }}
+          LAMTHEM_STAGING_GOOGLE: ${{ vars.LAMTHEM_STAGING_GOOGLE }}
+        run: |
+          npm run build:staging
+          npm run verify:staging
       - if: github.repository == 'ngpcao-spec/lamthem' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

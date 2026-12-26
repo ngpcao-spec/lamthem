@@ -6,8 +6,10 @@
   "scripts": {
     "build": "node scripts/build.mjs --preview",
     "build:preview": "node scripts/build.mjs --preview",
+    "build:staging": "node scripts/build.mjs --staging",
     "build:auth": "node scripts/build.mjs --auth",
     "verify:preview": "node scripts/verify-preview.mjs",
+    "verify:staging": "node scripts/verify-staging.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
