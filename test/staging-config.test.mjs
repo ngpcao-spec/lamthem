@@ -10,6 +10,7 @@ const env = {
 
 test('le build de recette refuse le projet de production et les clés privilégiées', () => {
   assert.throws(() => stagingConfig({ ...env, LAMTHEM_STAGING_REF: 'eaoefvnpqymngiwiwuff' }));
+  assert.throws(() => stagingConfig({ ...env, LAMTHEM_STAGING_REF: 'wuflcvfiixwgtwhnuolr' }));
   assert.throws(() => stagingConfig({ ...env, LAMTHEM_STAGING_REF: 'https://example.org/' }));
   assert.throws(() => stagingConfig({ ...env, LAMTHEM_STAGING_PUBLISHABLE_KEY: 'sb_secret_test_fixture_private' }));
   assert.throws(() => stagingConfig({ ...env, PRESERVE_HOME_AI: '' }));

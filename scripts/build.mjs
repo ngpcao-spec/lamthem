@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, lstat, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { buildLamThem, lamThemBuildConfig } from './build-lamthem.mjs';
 import { stagingConfig, stagingPath } from './staging-config.mjs';
 
-const sourceCommit = 'cb0573ffa6d7cc2f95061eaa2bc6943c3f55198e';
+const sourceCommit = '48ed5004c2d00fd7e0e8dab557e259247bc8f83f';
 const root = await realpath(new URL('..', import.meta.url));
 process.chdir(root);
 const output = join(root, 'dist');
 const app = join(output, 'lamthem');
 const mode = process.argv[2] ?? '--preview';
-assert.ok(['--preview', '--staging', '--auth'].includes(mode), 'Use --preview, --staging or --auth.');
+const canonicalPath = '/lamthem/';
+const legacyPath = '/Home-ai/lamthem/';
+const archiveName = 'legacy-compatibility.json.gz';
+assert.ok(['--preview', '--staging', '--auth', '--pages'].includes(mode), 'Use --preview, --staging, --auth or --pages.');
 const existing = await lstat(output).catch(error => {
   if (error.code === 'ENOENT') return null;
   throw error;
@@ -22,11 +27,8 @@ if (existing) {
   await rm(output, { recursive: true, force: true });
 }
 
-if (mode === '--auth') {
-  await buildLamThem(lamThemBuildConfig({
-    LAMTHEM_AUTH: 'true',
-    LAMTHEM_SUPABASE_PUBLISHABLE_KEY: process.env.LAMTHEM_SUPABASE_PUBLISHABLE_KEY,
-  }));
+if (mode === '--auth' || mode === '--pages') {
+  await prepareProduction(gitRevision(), mode === '--pages');
 } else if (mode === '--staging') {
   assert.ok(!process.env.GITHUB_REPOSITORY || process.env.GITHUB_REPOSITORY === 'ngpcao-spec/lamthem');
   const config = stagingConfig(process.env);
@@ -35,12 +37,56 @@ if (mode === '--auth') {
   await buildLamThem(config, { versionSeed: seed });
   await prepareStaging(revision, '?v=' + seed.slice(0, 16), config);
 } else {
+  await buildPreview(gitRevision());
+}
+
+async function buildPreview(revision) {
   const config = lamThemBuildConfig({ LAMTHEM_AUTH_SANDBOX: 'true' });
   config.url = './__preview';
-  const revision = gitRevision();
   const seed = await versionSeed(revision, 'fixtures.mjs');
   await buildLamThem(config, { versionSeed: seed });
   await preparePreview(revision, '?v=' + seed.slice(0, 16));
+}
+
+async function prepareProduction(revision, includePreview) {
+  const config = lamThemBuildConfig({
+    LAMTHEM_AUTH: 'true',
+    LAMTHEM_SUPABASE_PUBLISHABLE_KEY: process.env.LAMTHEM_SUPABASE_PUBLISHABLE_KEY,
+  });
+  const previewDirectory = join(output, 'preview');
+  let archive;
+  if (includePreview) {
+    assert.equal(process.env.PRESERVE_HOME_AI, 'true');
+    assert.ok(!process.env.GITHUB_REPOSITORY || process.env.GITHUB_REPOSITORY === 'ngpcao-spec/lamthem');
+    await buildPreview(revision);
+    await rename(app, previewDirectory);
+    await buildLamThem(config, { versionSeed: revision + legacyPath });
+    await writeRelease(revision, { mode: 'production', path: legacyPath, backend: config.url });
+    archive = await packCompatibility(revision);
+    await rm(app, { recursive: true });
+  }
+
+  const standalone = { ...config, authNamespace: config.authNamespace + '.standalone' };
+  await buildLamThem(standalone, { versionSeed: revision + canonicalPath });
+  await patch('manifest.webmanifest', text => text.replace(legacyPath, '/lamthem/production'));
+  await patch('push-state.js', text => text.replace('lamthem-web-push-v1', 'lamthem-standalone-web-push-v1'));
+  if (includePreview) {
+    await mkdir(join(app, 'preview'));
+    await rename(previewDirectory, join(app, 'preview', 'lamthem'));
+    await writeFile(join(app, archiveName), archive);
+  }
+  const details = { mode: 'production', path: canonicalPath, backend: config.url };
+  if (archive) details.compatibility = { sha256: createHash('sha256').update(archive).digest('hex'), path: legacyPath };
+  await writeRelease(revision, details);
+}
+
+async function packCompatibility(revision) {
+  const entries = await readdir(app, { recursive: true, withFileTypes: true });
+  assert.ok(entries.every(entry => entry.isDirectory() || entry.isFile()));
+  const paths = entries.filter(entry => entry.isFile()).map(entry =>
+    join(entry.parentPath, entry.name).slice(app.length + 1).replaceAll('\\', '/')).sort();
+  const files = await Promise.all(paths.map(async path => [path, (await readFile(join(app, path))).toString('base64')]));
+  return promisify(gzip)(JSON.stringify({ revision, files }));
 }
 
 async function versionSeed(revision, module) {
@@ -130,7 +176,7 @@ async function writeRelease(revision, details) {
     ...details,
   }, null, 2) + '\n');
   await writeFile(join(app, '.nojekyll'), '');
-  console.log('Préproduction Làm Thêm construite dans dist/lamthem avec le mode ' + details.mode + '.');
+  console.log('Artefact Làm Thêm prêt dans dist/lamthem avec le mode ' + details.mode + '.');
 }
 
 function gitRevision() {

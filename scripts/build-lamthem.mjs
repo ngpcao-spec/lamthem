@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { relative, resolve, sep, toNamespacedPath } from 'node:path';
 
-const project = 'eaoefvnpqymngiwiwuff';
+export const project = 'wuflcvfiixwgtwhnuolr';
 const productionUrl = `https://${project}.supabase.co`;
 const demoOnly = new Set([
   'src/app.js',
@@ -35,7 +35,7 @@ export function lamThemBuildConfig(env) {
   if (mode === 'auth') {
     const key = env.LAMTHEM_SUPABASE_PUBLISHABLE_KEY?.trim() ?? '';
     if (!isLamThemPublicKey(key)) throw new Error('Làm Thêm requires a valid publishable or project anon key.');
-    return { mode, url: productionUrl, key };
+    return { mode, url: productionUrl, key, authNamespace: project };
   }
   if (mode === 'sandbox') {
     return { mode, url: '/__lamthem-phase2', key: 'sb_publishable_lamthem_sandbox_fixture' };

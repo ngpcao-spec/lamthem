@@ -9,7 +9,8 @@ import { openGoogleWindow, returnGoogleToOpener, takeGoogleWindowReturn } from '
 import { createProfileRepository, googleAvatar, normalizeProfileInput } from '../lamthem/src/services/profile-repository.js';
 
 const preview = 'https://preview.example.invalid/Home-ai/lamthem/';
-const project = 'https://eaoefvnpqymngiwiwuff.supabase.co';
+const productionRef = 'wuflcvfiixwgtwhnuolr';
+const project = `https://${productionRef}.supabase.co`;
 
 test('les builds de Làm Thêm sont exclusifs et refusent les clés privilégiées', () => {
   const token = payload => ['e30', Buffer.from(JSON.stringify(payload)).toString('base64url'), 'signature'].join('.');
@@ -17,11 +18,13 @@ test('les builds de Làm Thêm sont exclusifs et refusent les clés privilégié
   assert.deepEqual(lamThemBuildConfig({ LAMTHEM_DEMO: 'true' }), { mode: 'demo' });
   assert.throws(() => lamThemBuildConfig({ LAMTHEM_AUTH: 'true', LAMTHEM_DEMO: 'true' }));
   assert.throws(() => lamThemBuildConfig({ LAMTHEM_AUTH: 'true', LAMTHEM_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_example' }));
-  assert.equal(isLamThemPublicKey(token({ role: 'service_role', ref: 'eaoefvnpqymngiwiwuff' })), false);
+  assert.equal(isLamThemPublicKey(token({ role: 'service_role', ref: productionRef })), false);
   assert.equal(isLamThemPublicKey(token({ role: 'anon', ref: 'another-ref' })), false);
-  assert.equal(isLamThemPublicKey(token({ role: 'anon', ref: 'eaoefvnpqymngiwiwuff' })), true);
+  assert.equal(isLamThemPublicKey(token({ role: 'anon', ref: 'eaoefvnpqymngiwiwuff' })), false);
+  assert.equal(isLamThemPublicKey(token({ role: 'anon', ref: productionRef })), true);
   const configured = lamThemBuildConfig({ LAMTHEM_AUTH: 'true', LAMTHEM_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_test_fixture' });
   assert.equal(configured.url, project);
+  assert.equal(configured.authNamespace, productionRef);
 });
 
 test('le retour OAuth reste sur Làm Thêm et nettoie les paramètres sensibles de l’adresse', () => {
@@ -33,6 +36,7 @@ test('le retour OAuth reste sur Làm Thêm et nettoie les paramètres sensibles 
   assert.equal(readOAuthReturn(preview + '#/calendar').hasReturn, false);
   assert.equal(oauthReturnUrl(preview + 'index.html?old=state#/profile'), preview);
   assert.equal(oauthReturnUrl(preview.slice(0, -1)), preview);
+  assert.equal(oauthReturnUrl('https://ngpcao-spec.github.io/lamthem/index.html'), 'https://ngpcao-spec.github.io/lamthem/');
 });
 
 test('la destination temporaire est consommée une fois et reste séparée du stockage HOME AI', () => {

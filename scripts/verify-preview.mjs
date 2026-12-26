@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { stagingPath } from './staging-config.mjs';
 
-const root = new URL('../dist/lamthem/', import.meta.url);
+const root = new URL(process.argv[2] === '--pages' ? '../dist/lamthem/preview/lamthem/' : '../dist/lamthem/', import.meta.url);
 const read = file => readFile(new URL(file, root), 'utf8');
 
 const [html, configText, manifestText, metadataText, worker, auth, admin] = await Promise.all([
@@ -18,7 +19,7 @@ assert.match(html, /Dữ liệu minh họa/);
 assert.doesNotMatch(admin, /admin\/main\.js|supabase\.js/);
 
 const manifest = JSON.parse(manifestText);
-assert.equal(manifest.id, '/lamthem/');
+assert.equal(manifest.id, stagingPath);
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.match(worker, /const worker = null;/);
