@@ -1,0 +1,23 @@
+.preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 14px;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 24px);
+  margin: 4px auto 12px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid #cce4da;
+  background: #f7fcf9;
+  color: #005d50;
+  font: 600 12px var(--jade-font);
+}
+.preview-banner a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: inherit;
+  text-underline-offset: 3px;
+}

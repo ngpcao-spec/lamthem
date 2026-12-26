@@ -1,0 +1,22 @@
+project_id = "lamthem"
+
+[functions.lamthem-admin-evidence]
+verify_jwt = false
+
+[functions.lamthem-bank-qr]
+verify_jwt = true
+
+[functions.lamthem-chat-photo]
+verify_jwt = true
+
+[functions.lamthem-estimate-departure]
+verify_jwt = false
+
+[functions.lamthem-match-workers]
+verify_jwt = false
+
+[functions.lamthem-parse-request]
+verify_jwt = false
+
+[functions.lamthem-web-push]
+verify_jwt = false

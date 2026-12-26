@@ -1,0 +1,22 @@
+{
+  "name": "lamthem",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs --preview",
+    "build:preview": "node scripts/build.mjs --preview",
+    "build:auth": "node scripts/build.mjs --auth",
+    "verify:preview": "node scripts/verify-preview.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.4"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}
